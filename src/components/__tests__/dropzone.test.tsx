@@ -23,7 +23,7 @@ describe('Dropzone', () => {
     const { container } = render(<Dropzone formats={word.formats} onFiles={onFiles} buttonLabel="Escolher arquivo" />);
     pick(fileInput(container), [file('a.docx'), file('b.txt')]);
     expect(onFiles).toHaveBeenCalledWith([expect.objectContaining({ name: 'a.docx' })]);
-    expect(fileInput(container)).toHaveAttribute('accept', '.docx,.txt');
+    expect(fileInput(container).getAttribute('accept')).toMatch(/^\.docx,\.odt,\.rtf,\.txt,/);
   });
 
   it('explains how to handle old .doc files', () => {
@@ -39,9 +39,9 @@ describe('Dropzone', () => {
     const { container } = render(
       <Dropzone formats={images.formats} multiple onFiles={onFiles} buttonLabel="Escolher imagens" />,
     );
-    pick(fileInput(container), [file('a.jpg'), file('b.PNG'), file('c.gif')]);
+    pick(fileInput(container), [file('a.jpg'), file('b.PNG'), file('c.psd')]);
     expect(onFiles.mock.calls[0][0].map((f: File) => f.name)).toEqual(['a.jpg', 'b.PNG']);
-    expect(screen.getByRole('alert')).toHaveTextContent('“c.gif” não é aceito aqui');
+    expect(screen.getByRole('alert')).toHaveTextContent('“c.psd” não é aceito aqui');
   });
 
   it('accepts files dropped on it', () => {

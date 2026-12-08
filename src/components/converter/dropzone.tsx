@@ -4,7 +4,9 @@ import { FileUp } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type DragEvent } from 'react';
 import { FormatBadge } from '@/components/format-badge';
 import { extensionOf } from '@/lib/format';
-import { acceptAttr, matchesFormats, type FileFormat } from '@/lib/tools';
+import { acceptAttr, matchesFormats, shownFormats, type FileFormat } from '@/lib/tools';
+
+const MAX_BADGES = 12;
 
 interface DropzoneProps {
   formats: FileFormat[];
@@ -48,7 +50,8 @@ export function Dropzone({ formats, onFiles, buttonLabel, title, multiple = fals
     if (event.dataTransfer.files.length) take(event.dataTransfer.files);
   };
 
-  const shown = formats.filter((f) => f.ext !== 'jpeg');
+  const shown = shownFormats(formats);
+  const badges = shown.length > MAX_BADGES ? mixFamilies(shown).slice(0, MAX_BADGES - 1) : shown;
 
   return (
     <div
@@ -103,9 +106,12 @@ export function Dropzone({ formats, onFiles, buttonLabel, title, multiple = fals
 
       {!compact && (
         <div aria-hidden className="flex max-w-xs flex-wrap justify-center gap-1.5">
-          {shown.map((f) => (
+          {badges.map((f) => (
             <FormatBadge key={f.ext} ext={f.ext} family={f.family} />
           ))}
+          {badges.length < shown.length && (
+            <span className="self-center text-xs font-semibold text-ink-2">e mais {shown.length - badges.length}</span>
+          )}
         </div>
       )}
 
@@ -118,12 +124,23 @@ export function Dropzone({ formats, onFiles, buttonLabel, title, multiple = fals
   );
 }
 
+/** Takes formats from each family in turn, so a short list shows documents, sheets, slides and images. */
+function mixFamilies(formats: FileFormat[]): FileFormat[] {
+  const groups = new Map<string, FileFormat[]>();
+  for (const f of formats) groups.set(f.family, [...(groups.get(f.family) ?? []), f]);
+  const mixed: FileFormat[] = [];
+  for (let i = 0; mixed.length < formats.length; i++) {
+    for (const group of groups.values()) if (group[i]) mixed.push(group[i]);
+  }
+  return mixed;
+}
+
 function rejectionMessage(rejected: File[], formats: FileFormat[]): string {
   const ext = extensionOf(rejected[0].name);
   if (ext === 'doc') return 'Arquivos .doc (Word 97–2003) não são aceitos. Abra no Word e salve como .docx.';
   if (ext === 'pdf') return 'Esse arquivo já está em PDF. Para combiná-lo com outros arquivos, use o Juntar PDF.';
   const names = rejected.length > 1 ? `“${rejected[0].name}” e mais ${rejected.length - 1}` : `“${rejected[0].name}”`;
-  const list = formats.filter((f) => f.ext !== 'jpeg').map((f) => `.${f.ext}`).join(', ');
+  const list = shownFormats(formats).map((f) => `.${f.ext}`).join(', ');
   return `${names} não ${rejected.length > 1 ? 'são aceitos' : 'é aceito'} aqui. Formatos aceitos: ${list}.`;
 }
 

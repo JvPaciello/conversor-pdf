@@ -44,7 +44,10 @@ export function toWinAnsi(text: string): string {
  * "ANSI" encoding of older Windows apps in Brazil).
  */
 export function decodeText(bytes: Uint8Array): string {
-  const utf8 = new TextDecoder('utf-8').decode(bytes);
-  if (!utf8.includes('�')) return utf8.replace(/^﻿/, '');
-  return new TextDecoder('windows-1252').decode(bytes);
+  try {
+    // fatal: only bytes that aren't valid UTF-8 fall back (a file may contain “�” itself).
+    return new TextDecoder('utf-8', { fatal: true }).decode(bytes).replace(/^\ufeff/, '');
+  } catch {
+    return new TextDecoder('windows-1252').decode(bytes);
+  }
 }

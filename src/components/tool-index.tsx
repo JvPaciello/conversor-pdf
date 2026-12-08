@@ -1,6 +1,6 @@
 import { ArrowRight } from 'lucide-react';
 import Link from 'next/link';
-import type { Tool } from '@/lib/tools';
+import { shownFormats, type Tool } from '@/lib/tools';
 import { FormatBadge } from './format-badge';
 
 /** Tools as rows of an index, like a document's table of contents. */
@@ -15,8 +15,8 @@ export function ToolIndex({ tools, headingLevel = 'h3' }: { tools: Tool[]; headi
             className="group grid gap-x-8 gap-y-2 py-6 sm:grid-cols-[11rem_minmax(0,1fr)_auto] sm:items-center"
           >
             <span aria-hidden className="flex flex-wrap items-center gap-1.5">
-              {tool.formats
-                .filter((f) => f.ext !== 'jpeg')
+              {shownFormats(tool.formats)
+                .slice(0, 4)
                 .map((f) => (
                   <FormatBadge key={f.ext} ext={f.ext} family={f.family} />
                 ))}

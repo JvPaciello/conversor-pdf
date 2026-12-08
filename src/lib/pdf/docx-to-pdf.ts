@@ -76,6 +76,71 @@ export async function renderDocx(data: ArrayBuffer): Promise<RenderedDocx> {
   }
 }
 
+/** One page (or a section that flows over several pages) of an HTML document. */
+export interface HtmlPage {
+  html: string;
+  /** CSS lengths. */
+  width: string;
+  height: string;
+  padding: string;
+  /** Fixed-size pages (slides) never flow onto a second page. */
+  fixed?: boolean;
+  background?: string;
+}
+
+export interface HtmlDocument {
+  /** Extra CSS for the frame. */
+  css: string;
+  /** Style and link elements taken from the source document. */
+  head?: string;
+  pages: HtmlPage[];
+}
+
+/**
+ * Lays out HTML produced from another format (OpenDocument, Markdown, web
+ * pages, e-books, slides) the same way as a .docx: off-screen, isolated from
+ * the site's CSS and with scripts disabled, ready for renderedDocxToPdf.
+ */
+export async function renderHtmlDocument(source: HtmlDocument): Promise<RenderedDocx> {
+  const frame = document.createElement('iframe');
+  frame.setAttribute('aria-hidden', 'true');
+  // Same origin so the page can be measured and captured; no scripts from the file ever run.
+  frame.setAttribute('sandbox', 'allow-same-origin');
+  frame.tabIndex = -1;
+  frame.style.cssText = 'position:fixed;left:-20000px;top:0;width:1400px;height:1000px;border:0;';
+  document.body.appendChild(frame);
+  const dispose = () => frame.remove();
+
+  try {
+    const doc = frame.contentDocument!;
+    const sections = source.pages
+      .map((page) => {
+        const size = `width:${page.width};min-height:${page.height};padding:${page.padding};${
+          page.fixed ? `height:${page.height};overflow:hidden;` : ''
+        }${page.background ? `background:${page.background};` : ''}`;
+        return `<section class="docx" style="${size}">${page.html}</section>`;
+      })
+      .join('');
+    doc.open();
+    doc.write(
+      `<!doctype html><html><head><meta charset="utf-8">${source.head ?? ''}<style>${FRAME_CSS}
+section.docx { box-sizing: border-box; position: relative; overflow-wrap: break-word; }
+${source.css}</style></head><body>${sections}</body></html>`,
+    );
+    doc.close();
+
+    await doc.fonts?.ready;
+    await Promise.all(Array.from(doc.images, (img) => (img.complete ? null : img.decode().catch(() => null))));
+
+    const rendered = Array.from(doc.querySelectorAll<HTMLElement>('body > section.docx'));
+    if (rendered.length === 0) throw new ConversionError('O documento não tem conteúdo para converter.');
+    return { frame, sections: rendered, dispose };
+  } catch (error) {
+    dispose();
+    throw error;
+  }
+}
+
 export async function renderedDocxToPdf(rendered: RenderedDocx, onProgress?: ProgressFn): Promise<PdfResult> {
   const { default: html2canvas } = await import('html2canvas-pro');
   const plans = rendered.sections.map((section) => ({ section, ...measureSection(section) }));

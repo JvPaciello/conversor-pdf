@@ -6,9 +6,10 @@
 
 | Rota | Aceita | Como funciona |
 | --- | --- | --- |
-| `/conversores/word-para-pdf` | `.docx`, `.txt` | O `.docx` é montado com `docx-preview` num iframe isolado, respeitando as quebras de página salvas pelo Word. Cada página é capturada com `html2canvas-pro`, sem cortar linhas ao meio. Também dá para imprimir como PDF com texto selecionável. O `.txt` vira PDF com texto real (UTF-8 ou Windows-1252). |
-| `/conversores/excel-para-pdf` | `.xlsx`, `.xls`, `.ods`, `.csv` | Lido com SheetJS e desenhado com `jspdf-autotable`: texto selecionável, uma aba por página, cores de preenchimento, células mescladas, colunas e linhas ocultas, números no formato brasileiro. |
-| `/conversores/jpg-para-pdf` | `.jpg`, `.png`, `.webp` | JPG e PNG entram no PDF sem recompressão. Fotos com rotação EXIF são endireitadas. Permite reordenar as imagens e escolher tamanho de página, orientação e margem. |
+| `/conversores/word-para-pdf` | `.docx`/`.docm`/`.dotx`/`.dotm`, `.odt`, `.rtf`, `.md`, `.html`, `.epub`, `.txt` e arquivos de código | O Word é montado com `docx-preview` num iframe isolado, respeitando as quebras de página salvas pelo Word. ODT, RTF, Markdown (`marked`), HTML (sem scripts) e EPUB (capítulos em A5) são lidos para HTML e montados no mesmo tipo de iframe (com `sandbox`). Cada página é capturada com `html2canvas-pro`, sem cortar linhas ao meio, e também dá para imprimir como PDF com texto selecionável. Texto e código (`.json`, `.xml`, `.py`…) viram PDF com texto real (UTF-8 ou Windows-1252); código em fonte de largura fixa. |
+| `/conversores/excel-para-pdf` | `.xlsx`, `.xls`, `.ods`, `.numbers`, `.csv`, `.xlsm`, `.xlsb`, `.xltx`, `.xltm`, `.fods`, `.tsv`, `.dbf` | Lido com SheetJS e desenhado com `jspdf-autotable`: texto selecionável, uma aba por página, cores de preenchimento, células mescladas, colunas e linhas ocultas, números no formato brasileiro. |
+| `/conversores/powerpoint-para-pdf` | `.pptx`, `.ppsx`, `.potx`, `.pptm`, `.ppsm` | Os slides são lidos com `jszip` (posições, textos, cores do tema, imagens, formas, tabelas e fundos, herdando do layout e do mestre) e montados como páginas de tamanho fixo, uma por slide. |
+| `/conversores/jpg-para-pdf` | `.jpg`, `.png`, `.webp`, `.heic`/`.heif`, `.gif`, `.tiff`, `.svg`, `.bmp`, `.avif`, `.ico`, `.jfif` | JPG e PNG entram no PDF sem recompressão. Fotos com rotação EXIF são endireitadas. TIFF com várias páginas (`utif`) vira várias páginas; HEIC é decodificado com `heic2any` quando o navegador não abre sozinho; SVG é desenhado em alta resolução. Permite reordenar as imagens e escolher tamanho de página, orientação e margem. |
 | `/conversores/editar-pdf` | `.pdf` | As páginas são desenhadas com `pdf.js`. Dá para escrever, desenhar/assinar, fazer retângulos, tapar e destacar trechos, inserir imagens, girar e excluir páginas. As edições são gravadas por cima das páginas originais com `pdf-lib`. |
 | `/conversores/juntar-pdf` | `.pdf` e todos os formatos acima | Junta vários arquivos em um único PDF, na ordem escolhida. As páginas dos PDFs são copiadas com `pdf-lib`, sem recompressão; os outros formatos são convertidos com as opções padrão antes de entrar. |
 
@@ -18,7 +19,7 @@ A página inicial tem um conversor universal que identifica o tipo de arquivo e 
 
 - [Next.js 16](https://nextjs.org/) (App Router, páginas estáticas) e React 19, em TypeScript
 - Tailwind CSS v4 com tokens em CSS e tema claro/escuro pelo `prefers-color-scheme`
-- `jspdf`, `jspdf-autotable`, `pdf-lib`, `pdfjs-dist`, `docx-preview`, `html2canvas-pro` e SheetJS (`xlsx`, via CDN oficial), todos carregados sob demanda
+- `jspdf`, `jspdf-autotable`, `pdf-lib`, `pdfjs-dist`, `docx-preview`, `html2canvas-pro`, `jszip`, `marked`, `utif`, `heic2any` e SheetJS (`xlsx`, via CDN oficial), todos carregados sob demanda
 - Jest + Testing Library
 
 ## Desenvolvimento

@@ -532,7 +532,7 @@ export function EditConverter({ initialFiles }: { initialFiles?: File[] }) {
           <input
             ref={imageInput}
             type="file"
-            accept=".jpg,.jpeg,.png,.webp"
+            accept=".jpg,.jpeg,.jfif,.png,.webp,.gif,.bmp,.svg,.avif"
             className="sr-only"
             tabIndex={-1}
             aria-hidden

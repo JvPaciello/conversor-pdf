@@ -22,6 +22,7 @@
   --fmt-sheet: #1d6f42;
   --fmt-image: #a24a06;
   --fmt-pdf: #c4271b;
+  --fmt-slides: #8a3ab9;
   color-scheme: light;
 }
 
@@ -44,6 +45,7 @@
     --fmt-sheet: #63cf91;
     --fmt-image: #f3ab62;
     --fmt-pdf: #ff8478;
+    --fmt-slides: #d19cf5;
     color-scheme: dark;
   }
 }
@@ -155,6 +157,9 @@
   }
   .badge[data-family='pdf'] {
     --badge: var(--fmt-pdf);
+  }
+  .badge[data-family='slides'] {
+    --badge: var(--fmt-slides);
   }
 
   .btn {

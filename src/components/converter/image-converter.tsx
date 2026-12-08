@@ -3,7 +3,7 @@
 import { ArrowDown, ArrowUp, X } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import type { MarginSize, Orientation, PageSize } from '@/lib/pdf/page-layout';
-import { formatBytes, pdfName } from '@/lib/format';
+import { extensionOf, formatBytes, pdfName } from '@/lib/format';
 import { getTool, MAX_IMAGES } from '@/lib/tools';
 import { Dropzone } from './dropzone';
 import { ErrorNote, IconButton, Progress, ResultPanel, Segmented } from './parts';
@@ -189,6 +189,8 @@ export function ImageConverter({ initialFiles }: { initialFiles?: File[] }) {
 }
 
 function Thumbnail({ file }: { file: File }) {
+  // TIFF and HEIC (and SVG in some browsers) can't be previewed; show the format instead.
+  const [failed, setFailed] = useState(false);
   // Object URLs are created and revoked with the <img> element itself.
   const ref = useCallback(
     (img: HTMLImageElement | null) => {
@@ -199,6 +201,21 @@ function Thumbnail({ file }: { file: File }) {
     },
     [file],
   );
-  // eslint-disable-next-line @next/next/no-img-element -- local blob URL, nothing to optimize
-  return <img ref={ref} alt="" decoding="async" className="size-12 shrink-0 rounded bg-paper object-cover" />;
+  if (failed) {
+    return (
+      <span className="flex size-12 shrink-0 items-center justify-center rounded bg-paper text-[0.6875rem] font-bold text-ink-2">
+        {extensionOf(file.name).toUpperCase()}
+      </span>
+    );
+  }
+  return (
+    // eslint-disable-next-line @next/next/no-img-element -- local blob URL, nothing to optimize
+    <img
+      ref={ref}
+      alt=""
+      decoding="async"
+      onError={() => setFailed(true)}
+      className="size-12 shrink-0 rounded bg-paper object-cover"
+    />
+  );
 }

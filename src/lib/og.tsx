@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { ImageResponse } from 'next/og';
-import type { FileFormat } from './tools';
+import { shownFormats, type FileFormat } from './tools';
 
 export const OG_SIZE = { width: 1200, height: 630 };
 
@@ -10,6 +10,7 @@ const STAMP = '#a194ff';
 const FAMILY_COLORS: Record<FileFormat['family'] | 'pdf', string> = {
   doc: '#2b579a',
   sheet: '#1d6f42',
+  slides: '#8a3ab9',
   image: '#a24a06',
   pdf: '#c4271b',
 };
@@ -45,7 +46,7 @@ function loadAssets() {
 
 /** Shared social preview: the title on the desk, a stamped sheet beside it. */
 export async function ogImage({ title, formats }: { title: string; formats: FileFormat[] }) {
-  const shown = formats.filter((f) => f.ext !== 'jpeg');
+  const shown = shownFormats(formats).slice(0, 8);
   const [regular, heavy, logo] = await loadAssets();
   return new ImageResponse(
     (

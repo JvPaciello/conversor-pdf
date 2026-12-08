@@ -1,7 +1,7 @@
 import { ArrowRight, ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 import { absoluteUrl, SITE } from '@/lib/site';
-import { TOOLS, type Tool } from '@/lib/tools';
+import { shownFormats, TOOLS, type Tool } from '@/lib/tools';
 import { ToolConverter } from './converter/tool-converter';
 import { FaqList } from './faq-list';
 import { FormatBadge } from './format-badge';
@@ -45,7 +45,7 @@ function toolJsonLd(tool: Tool) {
 }
 
 export function ToolPage({ tool }: { tool: Tool }) {
-  const formats = tool.formats.filter((f) => f.ext !== 'jpeg');
+  const formats = shownFormats(tool.formats).slice(0, 8);
 
   return (
     <div className="mx-auto max-w-6xl px-4 sm:px-6">

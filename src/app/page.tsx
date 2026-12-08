@@ -9,7 +9,7 @@ import { HOME_FAQS, TOOLS } from '@/lib/tools';
 export const metadata = pageMetadata({
   title: 'Conversor de PDF online grátis: Word, Excel e imagem para PDF',
   description:
-    'Converta Word, Excel e imagens para PDF de graça, sem cadastro e sem enviar arquivos para a internet. A conversão acontece no seu navegador.',
+    'Converta Word, Excel, PowerPoint e imagens para PDF de graça, sem cadastro e sem enviar arquivos para a internet. A conversão acontece no seu navegador.',
   path: '/',
   absoluteTitle: true,
 });
@@ -69,7 +69,7 @@ export default function Home() {
               Converta arquivos em PDF sem enviar nada para a internet
             </h1>
             <p className="mt-6 max-w-xl text-lg leading-relaxed text-ink-2 sm:text-xl">
-              Word, Excel e imagens viram PDF aqui mesmo, no seu navegador, e vários arquivos podem virar um só PDF. Grátis, sem cadastro e sem limite de uso.
+              Word, Excel, PowerPoint, imagens e muitos outros formatos viram PDF aqui mesmo, no seu navegador, e vários arquivos podem virar um só PDF. Grátis, sem cadastro e sem limite de uso.
             </p>
           </div>
           <div className="sheet p-5 sm:p-8">

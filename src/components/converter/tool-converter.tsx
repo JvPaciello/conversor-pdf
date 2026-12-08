@@ -5,11 +5,12 @@ import { ExcelConverter } from './excel-converter';
 import { ImageConverter } from './image-converter';
 import { MergeConverter } from './merge-converter';
 import { EditConverter } from './pdf-editor/edit-converter';
-import { WordConverter } from './word-converter';
+import { PowerPointConverter, WordConverter } from './word-converter';
 
 const CONVERTERS = {
   word: WordConverter,
   excel: ExcelConverter,
+  powerpoint: PowerPointConverter,
   imagem: ImageConverter,
   editar: EditConverter,
   juntar: MergeConverter,

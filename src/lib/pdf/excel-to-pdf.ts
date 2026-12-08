@@ -25,7 +25,8 @@ const INK: [number, number, number] = [25, 25, 25];
 const MUTED: [number, number, number] = [120, 124, 136];
 
 export function readWorkbook(bytes: Uint8Array, fileName: string): WorkBook {
-  if (extensionOf(fileName) === 'csv') {
+  const ext = extensionOf(fileName);
+  if (ext === 'csv' || ext === 'tsv') {
     // raw keeps CSV values exactly as typed (leading zeros, dates, CEPs).
     return XLSX.read(decodeText(bytes), { type: 'string', raw: true });
   }

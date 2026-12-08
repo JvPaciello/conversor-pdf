@@ -9,8 +9,9 @@ export function SiteHeader() {
         <Brand />
         <nav aria-label="Conversores" className="hidden lg:block">
           <NavLinks
+            short
             className="flex items-center gap-1"
-            linkClassName="rounded-md px-3 py-2 text-[0.9375rem] font-medium"
+            linkClassName="rounded-md px-3 py-2 text-[0.9375rem] font-medium whitespace-nowrap"
           />
         </nav>
         {/* Mobile menu: a native disclosure, no JavaScript needed. */}

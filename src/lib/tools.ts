@@ -1,11 +1,14 @@
 import { extensionOf } from './format';
+import { CODE_EXTS, PLAIN_TEXT_EXTS, SLIDE_EXTS } from './pdf/document-kinds';
 
-export type ToolId = 'word' | 'excel' | 'imagem' | 'editar' | 'juntar';
-export type FormatFamily = 'doc' | 'sheet' | 'image' | 'pdf';
+export type ToolId = 'word' | 'excel' | 'powerpoint' | 'imagem' | 'editar' | 'juntar';
+export type FormatFamily = 'doc' | 'sheet' | 'slides' | 'image' | 'pdf';
 
 export interface FileFormat {
   ext: string;
   family: FormatFamily;
+  /** False for variants that are accepted but not shown as badges (templates, code files…). */
+  listed?: boolean;
 }
 
 export interface Tool {
@@ -26,17 +29,30 @@ export interface Tool {
   faqs: { q: string; a: string }[];
 }
 
-const doc = (ext: string): FileFormat => ({ ext, family: 'doc' });
-const sheet = (ext: string): FileFormat => ({ ext, family: 'sheet' });
-const image = (ext: string): FileFormat => ({ ext, family: 'image' });
-const pdf = (ext: string): FileFormat => ({ ext, family: 'pdf' });
+const format = (family: FormatFamily) => (ext: string, listed = true): FileFormat => ({ ext, family, listed });
+const doc = format('doc');
+const sheet = format('sheet');
+const slides = format('slides');
+const image = format('image');
+const pdf = format('pdf');
 
 export const MAX_IMAGES = 100;
 export const MAX_MERGE_FILES = 50;
 
-const DOC_FORMATS = [doc('docx'), doc('txt')];
-const SHEET_FORMATS = [sheet('xlsx'), sheet('xls'), sheet('ods'), sheet('csv')];
-const IMAGE_FORMATS = [image('jpg'), image('jpeg'), image('png'), image('webp')];
+const DOC_FORMATS = [
+  ...['docx', 'odt', 'rtf', 'txt', 'md', 'html', 'epub'].map((ext) => doc(ext)),
+  ...['docm', 'dotx', 'dotm', 'markdown', 'htm', 'xhtml'].map((ext) => doc(ext, false)),
+  ...[...PLAIN_TEXT_EXTS, ...CODE_EXTS].filter((ext) => ext !== 'txt').map((ext) => doc(ext, false)),
+];
+const SHEET_FORMATS = [
+  ...['xlsx', 'xls', 'ods', 'csv', 'numbers'].map((ext) => sheet(ext)),
+  ...['xlsm', 'xlsb', 'xltx', 'xltm', 'fods', 'tsv', 'dbf'].map((ext) => sheet(ext, false)),
+];
+const SLIDE_FORMATS = SLIDE_EXTS.map((ext) => slides(ext, ext === 'pptx' || ext === 'ppsx'));
+const IMAGE_FORMATS = [
+  ...['jpg', 'png', 'webp', 'heic', 'gif', 'tiff', 'svg', 'bmp', 'avif'].map((ext) => image(ext)),
+  ...['jpeg', 'jfif', 'heif', 'tif', 'ico'].map((ext) => image(ext, false)),
+];
 
 export const TOOLS: Tool[] = [
   {
@@ -47,14 +63,14 @@ export const TOOLS: Tool[] = [
     family: 'doc',
     formats: DOC_FORMATS,
     multiple: false,
-    headline: 'Converter Word para PDF',
-    lead: 'Transforme documentos .docx e arquivos de texto em PDF mantendo fontes, tabelas, imagens e quebras de página. A conversão acontece no seu navegador.',
-    summary: 'Documentos .docx e .txt, com tabelas, imagens e quebras de página.',
-    metaTitle: 'Converter Word para PDF grátis e sem cadastro',
+    headline: 'Converter Word e outros documentos para PDF',
+    lead: 'Transforme documentos Word, LibreOffice (.odt), RTF, Markdown, páginas HTML, e-books EPUB e arquivos de texto em PDF, mantendo fontes, tabelas, imagens e quebras de página. A conversão acontece no seu navegador.',
+    summary: 'Word, ODT, RTF, Markdown, HTML, EPUB e texto, com tabelas e imagens.',
+    metaTitle: 'Converter Word para PDF grátis: DOCX, ODT, RTF, EPUB e mais',
     metaDescription:
-      'Converta arquivos Word (.docx) e .txt para PDF online, de graça e sem cadastro. O documento é processado no seu navegador e não é enviado para nenhum servidor.',
+      'Converta Word (.docx), LibreOffice (.odt), RTF, Markdown, HTML, EPUB e .txt para PDF online, de graça e sem cadastro. O documento é processado no seu navegador e não é enviado para nenhum servidor.',
     steps: [
-      { title: 'Escolha o documento', text: 'Arraste o arquivo .docx ou .txt para a folha ou toque em “Escolher arquivo”.' },
+      { title: 'Escolha o documento', text: 'Arraste o arquivo (.docx, .odt, .rtf, .md, .html, .epub, .txt…) para a folha ou toque em “Escolher arquivo”.' },
       { title: 'Converta', text: 'Toque em “Converter para PDF”. O documento é montado página por página no seu aparelho.' },
       { title: 'Baixe o PDF', text: 'O download começa sozinho. Se precisar, baixe de novo pelo botão que aparece no fim.' },
     ],
@@ -62,6 +78,10 @@ export const TOOLS: Tool[] = [
       'Arquivos .doc (Word 97–2003) não são suportados. Abra no Word ou no LibreOffice e use “Salvar como” .docx.',
       'No PDF padrão, cada página vira uma imagem em alta resolução. Para ter texto selecionável, use “Imprimir como PDF” depois da conversão.',
       'Se o documento usa uma fonte que não está instalada no seu aparelho, o navegador usa uma fonte parecida.',
+      'Modelos e arquivos com macros do Word (.dotx, .docm, .dotm) também são aceitos; as macros não são executadas.',
+      'Arquivos de texto, registros (.log), legendas (.srt) e código-fonte (.json, .xml, .py, .js, .sql e outros) viram PDF com texto selecionável; código usa fonte de largura fixa.',
+      'Páginas HTML salvas do navegador são convertidas sem executar scripts. Imagens que estavam em outros arquivos ou na internet podem não aparecer.',
+      'E-books EPUB com proteção contra cópia (DRM) não podem ser convertidos.',
     ],
     faqs: [
       {
@@ -69,8 +89,12 @@ export const TOOLS: Tool[] = [
         a: 'Não. O formato .doc é binário e não pode ser lido com segurança no navegador. Abra o arquivo no Word, Google Docs ou LibreOffice, salve como .docx e converta aqui.',
       },
       {
+        q: 'Quais tipos de documento posso converter?',
+        a: 'Word (.docx, .docm, .dotx, .dotm), LibreOffice e Google Docs exportado como .odt, RTF (WordPad), Markdown (.md), páginas HTML, e-books EPUB, arquivos .txt e arquivos de código ou configuração, como .json, .xml, .yaml e .sql.',
+      },
+      {
         q: 'O texto do PDF fica pesquisável?',
-        a: 'No download padrão, as páginas são salvas como imagens de alta resolução, o que preserva a aparência do documento. Se precisar copiar ou pesquisar o texto, use “Imprimir como PDF” e escolha “Salvar como PDF” na janela de impressão. Arquivos .txt sempre geram texto selecionável.',
+        a: 'No download padrão, as páginas são salvas como imagens de alta resolução, o que preserva a aparência do documento. Se precisar copiar ou pesquisar o texto, use “Imprimir como PDF” e escolha “Salvar como PDF” na janela de impressão. Arquivos de texto e código sempre geram texto selecionável.',
       },
       {
         q: 'A formatação é mantida?',
@@ -91,13 +115,13 @@ export const TOOLS: Tool[] = [
     formats: SHEET_FORMATS,
     multiple: false,
     headline: 'Converter Excel para PDF',
-    lead: 'Transforme planilhas .xlsx, .xls, .ods e .csv em PDF com tabelas legíveis, cores de preenchimento e células mescladas. Você escolhe quais abas entram no arquivo.',
-    summary: 'Planilhas .xlsx, .xls, .ods e .csv, com escolha de abas.',
+    lead: 'Transforme planilhas Excel, LibreOffice, Numbers e CSV em PDF com tabelas legíveis, cores de preenchimento e células mescladas. Você escolhe quais abas entram no arquivo.',
+    summary: 'Planilhas .xlsx, .xls, .ods, .numbers e .csv, com escolha de abas.',
     metaTitle: 'Converter Excel para PDF grátis e sem cadastro',
     metaDescription:
-      'Converta planilhas Excel (.xlsx, .xls), LibreOffice (.ods) e CSV para PDF online e de graça. Escolha as abas, a orientação e ajuste à largura da página. Sem upload.',
+      'Converta planilhas Excel (.xlsx, .xls, .xlsm, .xlsb), LibreOffice (.ods), Numbers e CSV para PDF online e de graça. Escolha as abas, a orientação e ajuste à largura da página. Sem upload.',
     steps: [
-      { title: 'Escolha a planilha', text: 'Arraste o arquivo .xlsx, .xls, .ods ou .csv para a folha ou toque em “Escolher arquivo”.' },
+      { title: 'Escolha a planilha', text: 'Arraste o arquivo .xlsx, .xls, .ods, .numbers ou .csv para a folha ou toque em “Escolher arquivo”.' },
       { title: 'Ajuste as opções', text: 'Marque as abas que quer converter, a orientação da página e se a tabela deve caber na largura da folha.' },
       { title: 'Baixe o PDF', text: 'Toque em “Converter para PDF”. O arquivo é gerado no seu aparelho e baixado em seguida.' },
     ],
@@ -105,6 +129,7 @@ export const TOOLS: Tool[] = [
       'O texto do PDF é selecionável e pesquisável.',
       'Cores de preenchimento, células mescladas, larguras de coluna e linhas e colunas ocultas são respeitadas. Cor e estilo da fonte não são lidos do arquivo.',
       'Gráficos, imagens e comentários da planilha não entram no PDF.',
+      'Também são aceitos: planilhas com macros (.xlsm), binárias (.xlsb), modelos (.xltx, .xltm), .fods, .tsv e tabelas .dbf. As macros não são executadas.',
     ],
     faqs: [
       {
@@ -126,6 +151,50 @@ export const TOOLS: Tool[] = [
     ],
   },
   {
+    id: 'powerpoint',
+    path: '/conversores/powerpoint-para-pdf',
+    name: 'PowerPoint para PDF',
+    navLabel: 'PowerPoint',
+    family: 'slides',
+    formats: SLIDE_FORMATS,
+    multiple: false,
+    headline: 'Converter PowerPoint para PDF',
+    lead: 'Transforme apresentações .pptx e .ppsx em PDF, um slide por página, com textos, imagens, formas, tabelas e fundos do tema. A conversão acontece no seu navegador.',
+    summary: 'Apresentações .pptx e .ppsx, um slide por página.',
+    metaTitle: 'Converter PowerPoint para PDF grátis e sem cadastro',
+    metaDescription:
+      'Converta apresentações PowerPoint (.pptx, .ppsx) para PDF online, de graça e sem cadastro. Cada slide vira uma página. O arquivo é processado no seu navegador, sem upload.',
+    steps: [
+      { title: 'Escolha a apresentação', text: 'Arraste o arquivo .pptx ou .ppsx para a folha ou toque em “Escolher arquivo”.' },
+      { title: 'Converta', text: 'Toque em “Converter para PDF”. Cada slide é montado no seu aparelho, no tamanho original da apresentação.' },
+      { title: 'Baixe o PDF', text: 'O download começa sozinho. Se precisar, baixe de novo pelo botão que aparece no fim.' },
+    ],
+    notes: [
+      'Arquivos .ppt (PowerPoint 97–2003) não são suportados. Abra no PowerPoint ou no LibreOffice e use “Salvar como” .pptx.',
+      'Slides ocultos não entram no PDF. Anotações do apresentador, animações e transições também não.',
+      'Gráficos, SmartArt e imagens nos formatos EMF/WMF podem não aparecer. Se for importante, exporte o PDF pelo próprio PowerPoint.',
+      'Modelos (.potx) e apresentações com macros (.pptm, .ppsm) também são aceitos; as macros não são executadas.',
+    ],
+    faqs: [
+      {
+        q: 'Cada slide vira uma página?',
+        a: 'Sim. O PDF tem uma página por slide visível, com o mesmo formato da apresentação (16:9, 4:3 ou personalizado).',
+      },
+      {
+        q: 'A aparência fica igual à do PowerPoint?',
+        a: 'Textos, cores, imagens, formas simples, tabelas e fundos do tema são reproduzidos. Recursos avançados, como gráficos, SmartArt, efeitos 3D e sombras, podem ficar diferentes ou não aparecer.',
+      },
+      {
+        q: 'Posso converter apresentações do Google Slides ou do Keynote?',
+        a: 'Sim, desde que você baixe a apresentação como PowerPoint (.pptx) antes. No Google Slides, use Arquivo > Fazer download > Microsoft PowerPoint.',
+      },
+      {
+        q: 'Minha apresentação é enviada para algum servidor?',
+        a: 'Não. O arquivo é lido e convertido pelo próprio navegador. Nada sai do seu aparelho.',
+      },
+    ],
+  },
+  {
     id: 'imagem',
     path: '/conversores/jpg-para-pdf',
     name: 'Imagem para PDF',
@@ -133,12 +202,12 @@ export const TOOLS: Tool[] = [
     family: 'image',
     formats: IMAGE_FORMATS,
     multiple: true,
-    headline: 'Converter JPG e PNG para PDF',
-    lead: 'Junte fotos e imagens JPG, PNG ou WebP em um único PDF, na ordem que você escolher. Fotos tiradas com o celular ficam na posição certa.',
-    summary: 'Uma ou várias fotos JPG, PNG e WebP em um único PDF.',
+    headline: 'Converter JPG, PNG e outras imagens para PDF',
+    lead: 'Junte fotos e imagens JPG, PNG, WebP, HEIC (iPhone), GIF, TIFF, SVG e outras em um único PDF, na ordem que você escolher. Fotos tiradas com o celular ficam na posição certa.',
+    summary: 'Uma ou várias fotos JPG, PNG, HEIC, TIFF e outras em um único PDF.',
     metaTitle: 'Converter JPG para PDF grátis: junte várias imagens em um PDF',
     metaDescription:
-      'Converta imagens JPG, PNG e WebP para PDF online e de graça. Junte várias fotos em um único arquivo, escolha a ordem, o tamanho da página e as margens. Sem upload.',
+      'Converta imagens JPG, PNG, WebP, HEIC, GIF, TIFF, SVG e BMP para PDF online e de graça. Junte várias fotos em um único arquivo, escolha a ordem, o tamanho da página e as margens. Sem upload.',
     steps: [
       { title: 'Escolha as imagens', text: 'Arraste uma ou várias imagens para a folha ou toque em “Escolher imagens”. Dá para adicionar mais depois.' },
       { title: 'Organize', text: 'Mude a ordem com as setas, remova o que não quiser e escolha o tamanho da página e as margens.' },
@@ -147,6 +216,9 @@ export const TOOLS: Tool[] = [
     notes: [
       'Imagens JPG e PNG entram no PDF sem recompressão, com a qualidade original.',
       'Fotos de celular com a rotação salva nos metadados (EXIF) são endireitadas automaticamente.',
+      'Arquivos TIFF com várias páginas (comuns em digitalizações e fax) viram uma página do PDF para cada página da imagem.',
+      'Fotos HEIC/HEIF do iPhone são convertidas no próprio aparelho; em celulares mais simples, isso pode levar alguns segundos por foto.',
+      'Também são aceitos .jpeg, .jfif, .tif, .heif e ícones .ico. Em GIFs animados, só o primeiro quadro entra no PDF.',
       `Até ${MAX_IMAGES} imagens por PDF.`,
     ],
     faqs: [
@@ -156,7 +228,11 @@ export const TOOLS: Tool[] = [
       },
       {
         q: 'A qualidade da imagem diminui?',
-        a: 'Não. Arquivos JPG e PNG são colocados no PDF como estão. Só imagens WebP e fotos que precisam ser endireitadas são regravadas, em alta qualidade.',
+        a: 'Não. Arquivos JPG e PNG são colocados no PDF como estão. Os outros formatos e as fotos que precisam ser endireitadas são regravados em alta qualidade, e imagens SVG são desenhadas em alta resolução.',
+      },
+      {
+        q: 'Posso converter fotos HEIC do iPhone?',
+        a: 'Sim. Fotos .heic e .heif são lidas e convertidas no seu aparelho, sem precisar mudar a configuração da câmera nem usar outro aplicativo.',
       },
       {
         q: 'Qual tamanho de página devo usar?',
@@ -172,7 +248,7 @@ export const TOOLS: Tool[] = [
     id: 'editar',
     path: '/conversores/editar-pdf',
     name: 'Editar PDF',
-    navLabel: 'Editar',
+    navLabel: 'Editar PDF',
     family: 'pdf',
     formats: [pdf('pdf')],
     multiple: false,
@@ -222,24 +298,24 @@ export const TOOLS: Tool[] = [
     id: 'juntar',
     path: '/conversores/juntar-pdf',
     name: 'Juntar PDF',
-    navLabel: 'Juntar',
+    navLabel: 'Juntar PDF',
     family: 'pdf',
-    formats: [pdf('pdf'), ...DOC_FORMATS, ...SHEET_FORMATS, ...IMAGE_FORMATS],
+    formats: [pdf('pdf'), ...DOC_FORMATS, ...SHEET_FORMATS, ...SLIDE_FORMATS, ...IMAGE_FORMATS],
     multiple: true,
     headline: 'Juntar PDF e outros arquivos em um só PDF',
-    lead: 'Combine vários PDFs em um único arquivo, na ordem que você escolher. Dá para misturar documentos Word, planilhas e fotos: eles são convertidos e entram no mesmo PDF.',
-    summary: 'Vários PDFs, documentos, planilhas e imagens em um único PDF.',
+    lead: 'Combine vários PDFs em um único arquivo, na ordem que você escolher. Dá para misturar documentos Word, planilhas, apresentações e fotos: eles são convertidos e entram no mesmo PDF.',
+    summary: 'Vários PDFs, documentos, planilhas, slides e imagens em um único PDF.',
     metaTitle: 'Juntar PDF grátis: combine vários arquivos em um único PDF',
     metaDescription:
-      'Junte vários PDFs em um só arquivo online, de graça e sem cadastro. Misture também Word, Excel e imagens, escolha a ordem e baixe um único PDF. Sem upload.',
+      'Junte vários PDFs em um só arquivo online, de graça e sem cadastro. Misture também Word, Excel, PowerPoint e imagens, escolha a ordem e baixe um único PDF. Sem upload.',
     steps: [
-      { title: 'Escolha os arquivos', text: 'Arraste PDFs, documentos, planilhas ou imagens para a folha ou toque em “Escolher arquivos”. Dá para adicionar mais depois.' },
+      { title: 'Escolha os arquivos', text: 'Arraste PDFs, documentos, planilhas, apresentações ou imagens para a folha ou toque em “Escolher arquivos”. Dá para adicionar mais depois.' },
       { title: 'Organize', text: 'Coloque os arquivos na ordem certa com as setas e remova o que não quiser.' },
       { title: 'Baixe o PDF', text: 'Toque no botão “Juntar”. As páginas de todos os arquivos são combinadas e o PDF é baixado em seguida.' },
     ],
     notes: [
       'As páginas dos PDFs são copiadas como estão: o texto continua selecionável e as imagens mantêm a qualidade original. Marcadores (sumário lateral) e campos de formulário não são mantidos.',
-      'Documentos, planilhas e imagens são convertidos com as opções padrão (A4, todas as abas visíveis da planilha). Para ajustar, converta antes no conversor específico e junte o PDF aqui.',
+      'Documentos, planilhas, apresentações e imagens são convertidos com as opções padrão (A4, todas as abas visíveis da planilha). Para ajustar, converta antes no conversor específico e junte o PDF aqui.',
       `Até ${MAX_MERGE_FILES} arquivos por vez. PDFs protegidos (por senha ou com restrição de edição) não podem ser juntados.`,
     ],
     faqs: [
@@ -249,7 +325,7 @@ export const TOOLS: Tool[] = [
       },
       {
         q: 'Posso juntar PDF com Word, Excel e fotos?',
-        a: 'Sim. Arquivos .docx, .txt, .xlsx, .xls, .ods, .csv, .jpg, .png e .webp são convertidos para PDF e entram na posição em que estão na lista.',
+        a: 'Sim. Documentos (Word, ODT, RTF, Markdown, HTML, EPUB, texto), planilhas (Excel, ODS, Numbers, CSV), apresentações PowerPoint e imagens (JPG, PNG, HEIC, TIFF e outras) são convertidos para PDF e entram na posição em que estão na lista.',
       },
       {
         q: 'A qualidade dos PDFs diminui?',
@@ -274,7 +350,7 @@ export const HOME_FAQS = [
   },
   {
     q: 'Quais formatos posso converter?',
-    a: 'Documentos Word (.docx) e texto (.txt), planilhas (.xlsx, .xls, .ods, .csv) e imagens (.jpg, .png, .webp). Também dá para juntar vários PDFs, e misturar esses formatos, em um único arquivo, e editar PDFs.',
+    a: 'Documentos (Word, ODT, RTF, Markdown, HTML, EPUB, texto e código), planilhas (Excel, ODS, Numbers, CSV), apresentações PowerPoint (.pptx, .ppsx) e imagens (JPG, PNG, WebP, HEIC, GIF, TIFF, SVG, BMP, AVIF). Também dá para juntar vários PDFs, e misturar esses formatos, em um único arquivo, e editar PDFs.',
   },
   {
     q: 'Funciona no celular?',
@@ -301,10 +377,15 @@ export function toolForFile(fileName: string): Tool | undefined {
   return TOOLS.find((t) => matchesFormats(fileName, t.formats));
 }
 
+/** The formats shown as badges and in lists (no variants such as .jpeg or code files). */
+export function shownFormats(formats: FileFormat[]): FileFormat[] {
+  return formats.filter((f) => f.listed !== false);
+}
+
 /** Every format, once each. */
 export const ACCEPTED_FORMATS: FileFormat[] = TOOLS.flatMap((t) => t.formats).filter(
   (f, i, all) => all.findIndex((g) => g.ext === f.ext) === i,
 );
 
-/** Every format, without the jpeg/jpg duplicate, for display. */
-export const ALL_FORMATS: FileFormat[] = ACCEPTED_FORMATS.filter((f) => f.ext !== 'jpeg');
+/** Every listed format, for display. */
+export const ALL_FORMATS: FileFormat[] = shownFormats(ACCEPTED_FORMATS);

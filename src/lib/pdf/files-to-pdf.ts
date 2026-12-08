@@ -1,9 +1,11 @@
 import { extensionOf } from '@/lib/format';
+import { toolForFile, type ToolId } from '@/lib/tools';
+import { documentKind } from './document-kinds';
 import { mergePdfs, type PdfSource, type ProgressFn } from './merge-pdf';
 import { ConversionError, type PdfResult } from './result';
 
-const SHEETS = new Set(['xlsx', 'xls', 'ods', 'csv']);
-const IMAGES = new Set(['jpg', 'jpeg', 'png', 'webp']);
+/** Which converter a file goes through when joining. */
+const toolOf = (name: string): ToolId | undefined => toolForFile(name)?.id;
 
 /**
  * Turns every file into a PDF with each converter's default options, then
@@ -39,11 +41,12 @@ async function toPdfBytes(file: File): Promise<ArrayBuffer> {
 }
 
 async function convert(file: File, ext: string): Promise<PdfResult> {
-  if (IMAGES.has(ext)) {
+  const tool = toolOf(file.name);
+  if (tool === 'imagem') {
     const { imagesToPdf } = await import('./images-to-pdf');
     return imagesToPdf([file], { pageSize: 'a4', orientation: 'auto', margin: 'small' });
   }
-  if (SHEETS.has(ext)) {
+  if (tool === 'excel') {
     const [{ readWorkbook, workbookToPdf }, { listSheets }] = await Promise.all([
       import('./excel-to-pdf'),
       import('./sheet-table'),
@@ -61,29 +64,28 @@ async function convert(file: File, ext: string): Promise<PdfResult> {
       brazilianNumbers: true,
     });
   }
-  if (ext === 'txt') {
+  const kind = documentKind(ext);
+  if (kind === 'text' || kind === 'code') {
     const [{ textToPdf }, { decodeText }] = await Promise.all([import('./text-to-pdf'), import('./win-ansi')]);
-    return textToPdf(decodeText(new Uint8Array(await file.arrayBuffer())));
+    return textToPdf(decodeText(new Uint8Array(await file.arrayBuffer())), { monospace: kind === 'code' });
   }
-  if (ext === 'docx') {
-    const { renderDocx, renderedDocxToPdf } = await import('./docx-to-pdf');
-    const rendered = await renderDocx(await file.arrayBuffer());
-    try {
-      return await renderedDocxToPdf(rendered);
-    } finally {
-      rendered.dispose();
-    }
+  if (kind) {
+    const { documentToPdf } = await import('./documents-to-pdf');
+    return documentToPdf(file);
   }
   throw new ConversionError('Formato de arquivo não suportado.');
 }
 
 /** Loads every converter a list of files will need, ahead of time. */
 export function preloadFor(files: File[]) {
-  const exts = new Set(files.map((f) => extensionOf(f.name)));
+  const tools = new Set(files.map((f) => toolOf(f.name)));
+  const kinds = new Set(files.map((f) => documentKind(extensionOf(f.name))));
   const loads: Promise<unknown>[] = [import('./merge-pdf')];
-  if ([...exts].some((e) => IMAGES.has(e))) loads.push(import('./images-to-pdf'));
-  if ([...exts].some((e) => SHEETS.has(e))) loads.push(import('./excel-to-pdf'), import('./sheet-table'));
-  if (exts.has('txt')) loads.push(import('./text-to-pdf'), import('./win-ansi'));
-  if (exts.has('docx')) loads.push(import('./docx-to-pdf').then((lib) => lib.preloadDocxTools()));
+  if (tools.has('imagem')) loads.push(import('./images-to-pdf'));
+  if (tools.has('excel')) loads.push(import('./excel-to-pdf'), import('./sheet-table'));
+  if (kinds.has('text') || kinds.has('code')) loads.push(import('./text-to-pdf'), import('./win-ansi'));
+  // One document is enough to fetch the shared rendering tools; others load on demand.
+  const doc = files.find((f) => ['word', 'html', 'slides'].includes(documentKind(extensionOf(f.name)) ?? ''));
+  if (doc) loads.push(import('./documents-to-pdf').then((lib) => lib.preloadDocument(doc.name)));
   return Promise.all(loads);
 }
