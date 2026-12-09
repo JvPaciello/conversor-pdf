@@ -45,7 +45,7 @@ function loadAssets() {
 }
 
 /** Shared social preview: the title on the desk, a stamped sheet beside it. */
-export async function ogImage({ title, formats }: { title: string; formats: FileFormat[] }) {
+export async function ogImage({ title, formats, output }: { title: string; formats: FileFormat[]; output?: FileFormat }) {
   const shown = shownFormats(formats).slice(0, 8);
   const [regular, heavy, logo] = await loadAssets();
   return new ImageResponse(
@@ -70,7 +70,7 @@ export async function ogImage({ title, formats }: { title: string; formats: File
                 <Badge key={f.ext} label={f.ext.toUpperCase()} family={f.family} />
               ))}
               <div style={{ display: 'flex', color: '#868da9', fontSize: 30, margin: '0 6px' }}>→</div>
-              <Badge label="PDF" family="pdf" />
+              <Badge label={output ? output.ext.toUpperCase() : 'PDF'} family={output ? output.family : 'pdf'} />
             </div>
             <div style={{ display: 'flex', fontSize: 26, color: '#b0b6cf' }}>
               Grátis, sem cadastro e sem enviar arquivos

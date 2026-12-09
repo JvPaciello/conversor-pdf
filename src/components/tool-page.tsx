@@ -75,10 +75,31 @@ export function ToolPage({ tool }: { tool: Tool }) {
                 <FormatBadge key={f.ext} ext={f.ext} family={f.family} />
               ))}
               <ArrowRight size={14} className="mx-0.5 text-ink-3" />
-              <FormatBadge ext="pdf" family="pdf" />
+              {tool.output ? (
+                <FormatBadge ext={tool.output.ext} family={tool.output.family} />
+              ) : (
+                <FormatBadge ext="pdf" family="pdf" />
+              )}
             </p>
             <h1 className="display mt-4 text-[2.25rem] sm:text-5xl">{tool.headline}</h1>
             <p className="mt-4 text-lg leading-relaxed text-ink-2">{tool.lead}</p>
+            {tool.output && (
+              <nav aria-label="Converter PDF para outros formatos" className="mt-6">
+                <ul className="flex flex-wrap gap-2">
+                  {TOOLS.filter((t) => t.output).map((t) => (
+                    <li key={t.id}>
+                      <Link
+                        href={t.path}
+                        aria-current={t.id === tool.id ? 'page' : undefined}
+                        className="block rounded-full border border-rule px-3.5 py-1.5 text-sm font-medium text-ink-2 hover:border-ink-3 hover:text-ink aria-[current=page]:border-stamp aria-[current=page]:bg-stamp-wash aria-[current=page]:text-stamp"
+                      >
+                        {t.name.replace('PDF para ', '')}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+            )}
           </header>
           <div className="sheet mt-8 p-5 sm:p-8">
             <ToolConverter id={tool.id} />
@@ -137,7 +158,9 @@ export function ToolPage({ tool }: { tool: Tool }) {
           Outros conversores
         </h2>
         <div className="mt-6">
-          <ToolIndex tools={TOOLS.filter((t) => t.id !== tool.id)} />
+          <ToolIndex
+            tools={TOOLS.filter((t) => t.id !== tool.id).sort((a, b) => Number(!!a.output !== !!tool.output) - Number(!!b.output !== !!tool.output))}
+          />
         </div>
       </section>
     </div>

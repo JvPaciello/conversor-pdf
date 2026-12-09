@@ -1,7 +1,18 @@
 import { extensionOf } from './format';
 import { CODE_EXTS, PLAIN_TEXT_EXTS, SLIDE_EXTS } from './pdf/document-kinds';
 
-export type ToolId = 'word' | 'excel' | 'powerpoint' | 'imagem' | 'editar' | 'juntar';
+export type ToolId =
+  | 'word'
+  | 'excel'
+  | 'powerpoint'
+  | 'imagem'
+  | 'editar'
+  | 'juntar'
+  | 'pdf-word'
+  | 'pdf-excel'
+  | 'pdf-powerpoint'
+  | 'pdf-jpg'
+  | 'pdf-texto';
 export type FormatFamily = 'doc' | 'sheet' | 'slides' | 'image' | 'pdf';
 
 export interface FileFormat {
@@ -18,6 +29,10 @@ export interface Tool {
   navLabel: string;
   family: FormatFamily;
   formats: FileFormat[];
+  /** Tools that turn a PDF into another format: what they produce. */
+  output?: FileFormat;
+  /** False keeps the tool out of the desktop header (the PDF-to-X tools share one entry). */
+  nav?: boolean;
   multiple: boolean;
   headline: string;
   lead: string;
@@ -339,6 +354,212 @@ export const TOOLS: Tool[] = [
   },
 ];
 
+const PRIVACY_FAQ = {
+  q: 'Meu PDF é enviado para algum servidor?',
+  a: 'Não. O PDF é aberto e convertido pelo próprio navegador. Nada sai do seu aparelho.',
+};
+const SCANNED_NOTE =
+  'PDFs digitalizados (fotos ou scans de papel) não têm texto selecionável. Este site não faz reconhecimento de texto (OCR).';
+const PASSWORD_NOTE = 'PDFs protegidos por senha não podem ser convertidos. Remova a senha e tente de novo.';
+
+const fromPdf = (
+  tool: Omit<Tool, 'family' | 'formats' | 'multiple' | 'nav'> & { output: FileFormat; nav?: boolean },
+): Tool => ({ family: 'pdf', formats: [pdf('pdf')], multiple: false, nav: false, ...tool });
+
+const PDF_EXPORT_TOOLS: Tool[] = [
+  fromPdf({
+    id: 'pdf-word',
+    path: '/conversores/pdf-para-word',
+    name: 'PDF para Word',
+    navLabel: 'Converter PDF',
+    nav: true,
+    output: doc('docx'),
+    headline: 'Converter PDF para Word',
+    lead: 'Transforme um PDF em documento Word (.docx) editável: o texto vira parágrafos com as fontes, tamanhos, negrito e itálico do original, e as imagens são mantidas. Tudo no seu navegador.',
+    summary: 'PDF em documento .docx editável, com texto e imagens.',
+    metaTitle: 'Converter PDF para Word grátis: PDF em DOCX editável',
+    metaDescription:
+      'Converta PDF para Word (.docx) online, de graça e sem cadastro. O texto fica editável, com fontes e imagens do original. O arquivo é convertido no seu navegador, sem upload.',
+    steps: [
+      { title: 'Escolha o PDF', text: 'Arraste o arquivo para a folha ou toque em “Escolher PDF”.' },
+      { title: 'Escolha o modo', text: '“Texto editável” para alterar o conteúdo no Word; “Igual ao original” para manter a aparência exata, com as páginas como imagens.' },
+      { title: 'Baixe o .docx', text: 'Toque em “Converter para Word”. O documento é gerado no seu aparelho e baixado em seguida.' },
+    ],
+    notes: [
+      'No modo “Texto editável”, o texto é reorganizado em parágrafos. Tabelas viram texto separado por tabulações, e gráficos e desenhos feitos com linhas e formas não são copiados.',
+      'Fontes que não estão instaladas no computador em que o Word abrir o arquivo são trocadas por outras parecidas, o que pode mudar onde as linhas quebram.',
+      'Páginas sem texto selecionável (digitalizadas) entram no Word como imagens.',
+      PASSWORD_NOTE,
+    ],
+    faqs: [
+      {
+        q: 'O texto fica editável no Word?',
+        a: 'Sim, no modo “Texto editável”. O texto é lido do PDF e montado em parágrafos, com fonte, tamanho, negrito, itálico e alinhamento. Se precisar só da aparência, escolha “Igual ao original”.',
+      },
+      {
+        q: 'Funciona com PDF digitalizado?',
+        a: 'Um PDF digitalizado é uma foto das páginas, sem texto. Ele é convertido, mas cada página entra no Word como imagem. Para editar o texto seria preciso reconhecimento de caracteres (OCR), que este site não faz.',
+      },
+      {
+        q: 'A formatação fica igual à do PDF?',
+        a: 'Fica parecida. O PDF guarda a posição de cada pedaço de texto, não os parágrafos e tabelas do documento original, então o conversor reconstrói essa estrutura. Documentos simples, como contratos e cartas, ficam muito próximos; layouts em colunas e tabelas complexas podem precisar de ajustes.',
+      },
+      PRIVACY_FAQ,
+    ],
+  }),
+  fromPdf({
+    id: 'pdf-excel',
+    path: '/conversores/pdf-para-excel',
+    name: 'PDF para Excel',
+    navLabel: 'PDF para Excel',
+    output: sheet('xlsx'),
+    headline: 'Converter PDF para Excel',
+    lead: 'Extraia tabelas de um PDF para uma planilha Excel (.xlsx): o texto é organizado em linhas e colunas, e valores, moedas, porcentagens e datas viram números de verdade.',
+    summary: 'Tabelas do PDF em planilha .xlsx, com números prontos para calcular.',
+    metaTitle: 'Converter PDF para Excel grátis: extraia tabelas para XLSX',
+    metaDescription:
+      'Converta PDF para Excel (.xlsx) online e de graça. As tabelas viram linhas e colunas, e valores em reais, porcentagens e datas viram números. Sem cadastro e sem upload.',
+    steps: [
+      { title: 'Escolha o PDF', text: 'Arraste o arquivo para a folha ou toque em “Escolher PDF”.' },
+      { title: 'Escolha as abas', text: 'Junte todas as páginas em uma aba (bom para extratos e relatórios longos) ou crie uma aba por página.' },
+      { title: 'Baixe o .xlsx', text: 'Toque em “Converter para Excel”. A planilha é gerada no seu aparelho e baixada em seguida.' },
+    ],
+    notes: [
+      'As colunas são descobertas pela posição do texto na página. Funciona melhor com tabelas bem alinhadas, como extratos, faturas e relatórios.',
+      'Valores como 1.234,56, R$ 99,90, 15% e 31/12/2026 viram números, moedas, porcentagens e datas. Códigos com zero à esquerda (CEP, matrícula) continuam como texto.',
+      'Em “Tudo em uma aba”, um cabeçalho repetido no topo de cada página aparece só uma vez.',
+      SCANNED_NOTE,
+      PASSWORD_NOTE,
+    ],
+    faqs: [
+      {
+        q: 'Como converter um extrato bancário em PDF para Excel?',
+        a: 'Escolha o PDF do extrato, deixe “Tudo em uma aba” marcado e converta. Cada lançamento vira uma linha, com data, descrição e valor em colunas separadas, e os valores já podem ser somados.',
+      },
+      {
+        q: 'As fórmulas e a formatação da planilha original voltam?',
+        a: 'Não. O PDF guarda só o texto que aparece na página, não as fórmulas, cores ou bordas. Os valores são recuperados, e números em formato brasileiro viram números de verdade.',
+      },
+      {
+        q: 'Por que algumas colunas ficaram juntas ou separadas?',
+        a: 'As colunas são deduzidas pela posição do texto. Quando duas colunas ficam muito próximas, ou o texto de uma célula é longo, o resultado pode precisar de um ajuste manual no Excel.',
+      },
+      PRIVACY_FAQ,
+    ],
+  }),
+  fromPdf({
+    id: 'pdf-powerpoint',
+    path: '/conversores/pdf-para-powerpoint',
+    name: 'PDF para PowerPoint',
+    navLabel: 'PDF para PowerPoint',
+    output: slides('pptx'),
+    headline: 'Converter PDF para PowerPoint',
+    lead: 'Transforme cada página de um PDF em um slide do PowerPoint (.pptx), no tamanho original, pronto para apresentar ou para usar como base de uma apresentação nova.',
+    summary: 'Cada página do PDF vira um slide .pptx.',
+    metaTitle: 'Converter PDF para PowerPoint grátis: PDF em PPTX',
+    metaDescription:
+      'Converta PDF para PowerPoint (.pptx) online, de graça e sem cadastro. Cada página vira um slide no tamanho original. O arquivo é convertido no seu navegador, sem upload.',
+    steps: [
+      { title: 'Escolha o PDF', text: 'Arraste o arquivo para a folha ou toque em “Escolher PDF”.' },
+      { title: 'Converta', text: 'Toque em “Converter para PowerPoint”. Cada página é desenhada em alta resolução e colocada em um slide.' },
+      { title: 'Baixe o .pptx', text: 'A apresentação é gerada no seu aparelho e baixada em seguida.' },
+    ],
+    notes: [
+      'Cada slide tem a página inteira como imagem: a aparência fica idêntica, mas o texto não é editável. Para editar o conteúdo, use o PDF para Word.',
+      'O tamanho dos slides segue a primeira página. Páginas de outro tamanho ficam centralizadas.',
+      'Abre no PowerPoint, Google Slides, Keynote e LibreOffice Impress.',
+      PASSWORD_NOTE,
+    ],
+    faqs: [
+      {
+        q: 'Dá para editar o texto dos slides?',
+        a: 'Não. Cada página entra como imagem, o que mantém a aparência exata do PDF. Você pode escrever por cima, adicionar slides e animações normalmente.',
+      },
+      {
+        q: 'Funciona com apresentações exportadas como PDF?',
+        a: 'Sim. É o caso mais comum: slides salvos em PDF voltam a ser uma apresentação, com um slide por página e no mesmo formato (16:9 ou 4:3).',
+      },
+      PRIVACY_FAQ,
+    ],
+  }),
+  fromPdf({
+    id: 'pdf-jpg',
+    path: '/conversores/pdf-para-jpg',
+    name: 'PDF para JPG',
+    navLabel: 'PDF para JPG',
+    output: image('jpg'),
+    headline: 'Converter PDF para JPG ou PNG',
+    lead: 'Transforme cada página de um PDF em uma imagem JPG ou PNG, na resolução que você escolher. Com várias páginas, as imagens vêm juntas em um arquivo .zip.',
+    summary: 'Cada página do PDF em uma imagem JPG ou PNG.',
+    metaTitle: 'Converter PDF para JPG grátis: páginas em imagem',
+    metaDescription:
+      'Converta PDF para JPG ou PNG online, de graça e sem cadastro. Cada página vira uma imagem em alta resolução, até 300 dpi. O arquivo é convertido no seu navegador, sem upload.',
+    steps: [
+      { title: 'Escolha o PDF', text: 'Arraste o arquivo para a folha ou toque em “Escolher PDF”.' },
+      { title: 'Ajuste a imagem', text: 'Escolha JPG (arquivos menores, bom para fotos) ou PNG (sem perda, bom para texto) e a resolução.' },
+      { title: 'Baixe as imagens', text: 'Uma página baixa como imagem; várias páginas vêm em um arquivo .zip, uma imagem por página.' },
+    ],
+    notes: [
+      '150 dpi é bom para ver na tela e enviar por mensagem; 300 dpi é ideal para imprimir.',
+      'Em PNG, áreas sem fundo no PDF ficam transparentes; em JPG, ficam brancas.',
+      'Páginas muito grandes têm a resolução reduzida para caber na memória do aparelho.',
+      PASSWORD_NOTE,
+    ],
+    faqs: [
+      {
+        q: 'Como converter só uma página do PDF em imagem?',
+        a: 'Converta o PDF e abra o .zip: cada página vem em um arquivo separado, numerado. Se o PDF tem uma página só, a imagem é baixada direto, sem .zip.',
+      },
+      {
+        q: 'JPG ou PNG?',
+        a: 'JPG gera arquivos menores e é o mais aceito por sites e aplicativos. PNG não perde qualidade e deixa texto e linhas mais nítidos, mas os arquivos são maiores.',
+      },
+      {
+        q: 'Como abrir o arquivo .zip no celular?',
+        a: 'No Android, abra pelo aplicativo Arquivos (Files) e toque em “Extrair”. No iPhone, toque no .zip no app Arquivos e ele é descompactado na mesma pasta.',
+      },
+      PRIVACY_FAQ,
+    ],
+  }),
+  fromPdf({
+    id: 'pdf-texto',
+    path: '/conversores/pdf-para-texto',
+    name: 'PDF para Texto',
+    navLabel: 'PDF para Texto',
+    output: doc('txt'),
+    headline: 'Converter PDF para texto (TXT)',
+    lead: 'Extraia todo o texto de um PDF para um arquivo .txt simples, organizado em parágrafos, para copiar, pesquisar ou colar em outro programa.',
+    summary: 'O texto do PDF em um arquivo .txt organizado em parágrafos.',
+    metaTitle: 'Converter PDF para TXT grátis: extraia o texto do PDF',
+    metaDescription:
+      'Extraia o texto de um PDF para .txt online, de graça e sem cadastro. Os parágrafos são reconstruídos e as palavras quebradas com hífen no fim da linha são juntadas. Sem upload.',
+    steps: [
+      { title: 'Escolha o PDF', text: 'Arraste o arquivo para a folha ou toque em “Escolher PDF”.' },
+      { title: 'Converta', text: 'Toque em “Converter para texto”. O texto de cada página é lido e organizado em parágrafos.' },
+      { title: 'Baixe o .txt', text: 'O arquivo é gerado no seu aparelho e baixado em seguida. Abre em qualquer editor de texto.' },
+    ],
+    notes: [
+      'As linhas de cada parágrafo são juntadas, e palavras divididas com hífen no fim da linha voltam a ficar inteiras. Colunas de tabelas são separadas por tabulação.',
+      'O arquivo usa UTF-8, então acentos e símbolos aparecem corretamente.',
+      SCANNED_NOTE,
+      PASSWORD_NOTE,
+    ],
+    faqs: [
+      {
+        q: 'Por que o arquivo saiu vazio ou com pouco texto?',
+        a: 'O PDF provavelmente é uma digitalização: as páginas são fotos e não têm texto. Para isso seria preciso reconhecimento de caracteres (OCR), que este site não faz.',
+      },
+      {
+        q: 'A ordem do texto fica certa em PDFs com duas colunas?',
+        a: 'O texto é lido de cima para baixo. Em páginas com duas colunas lado a lado, as linhas das duas colunas podem aparecer intercaladas.',
+      },
+      PRIVACY_FAQ,
+    ],
+  }),
+];
+
+TOOLS.push(...PDF_EXPORT_TOOLS);
+
 export const HOME_FAQS = [
   {
     q: 'O ConverterPDF BR é gratuito?',
@@ -350,7 +571,7 @@ export const HOME_FAQS = [
   },
   {
     q: 'Quais formatos posso converter?',
-    a: 'Documentos (Word, ODT, RTF, Markdown, HTML, EPUB, texto e código), planilhas (Excel, ODS, Numbers, CSV), apresentações PowerPoint (.pptx, .ppsx) e imagens (JPG, PNG, WebP, HEIC, GIF, TIFF, SVG, BMP, AVIF). Também dá para juntar vários PDFs, e misturar esses formatos, em um único arquivo, e editar PDFs.',
+    a: 'Para PDF: documentos (Word, ODT, RTF, Markdown, HTML, EPUB, texto e código), planilhas (Excel, ODS, Numbers, CSV), apresentações PowerPoint (.pptx, .ppsx) e imagens (JPG, PNG, WebP, HEIC, GIF, TIFF, SVG, BMP, AVIF). Do PDF: Word (.docx), Excel (.xlsx), PowerPoint (.pptx), JPG ou PNG e texto (.txt). Também dá para juntar vários PDFs, e misturar esses formatos, em um único arquivo, e editar PDFs.',
   },
   {
     q: 'Funciona no celular?',
@@ -373,9 +594,13 @@ export function matchesFormats(fileName: string, formats: FileFormat[]): boolean
   return formats.some((f) => f.ext === ext);
 }
 
+/** The tool that opens a file: converters to PDF first, so a PDF opens the editor. */
 export function toolForFile(fileName: string): Tool | undefined {
-  return TOOLS.find((t) => matchesFormats(fileName, t.formats));
+  return TOOLS.find((t) => !t.output && matchesFormats(fileName, t.formats));
 }
+
+/** Tools that turn a PDF into another format. */
+export const PDF_EXPORTS: Tool[] = TOOLS.filter((t) => t.output);
 
 /** The formats shown as badges and in lists (no variants such as .jpeg or code files). */
 export function shownFormats(formats: FileFormat[]): FileFormat[] {

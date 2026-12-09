@@ -1,4 +1,4 @@
-import { ACCEPTED_FORMATS, acceptAttr, ALL_FORMATS, getTool, matchesFormats, toolForFile, TOOLS } from '../tools';
+import { ACCEPTED_FORMATS, acceptAttr, ALL_FORMATS, getTool, matchesFormats, PDF_EXPORTS, toolForFile, TOOLS } from '../tools';
 
 describe('tools', () => {
   it('routes files to the right converter by extension', () => {
@@ -20,6 +20,12 @@ describe('tools', () => {
   it('builds the accept attribute for file inputs', () => {
     expect(acceptAttr(getTool('powerpoint').formats)).toBe('.pptx,.ppsx,.potx,.pptm,.ppsm');
     expect(matchesFormats('a.webp', getTool('imagem').formats)).toBe(true);
+  });
+
+  it('lists the PDF-to-other-format tools without taking PDFs from the editor', () => {
+    expect(PDF_EXPORTS.map((t) => t.output?.ext)).toEqual(['docx', 'xlsx', 'pptx', 'jpg', 'txt']);
+    expect(toolForFile('a.pdf')?.id).toBe('editar');
+    expect(TOOLS.filter((t) => t.nav !== false).map((t) => t.navLabel)).toContain('Converter PDF');
   });
 
   it('keeps tool paths unique', () => {

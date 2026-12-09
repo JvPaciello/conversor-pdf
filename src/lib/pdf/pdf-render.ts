@@ -21,9 +21,11 @@ function ensureWorker() {
 /** Opens a PDF for display. pdf.js takes ownership of the bytes it gets, so a copy is passed. */
 export async function openPdf(
   bytes: Uint8Array,
+  { fontNames = false } = {},
 ): Promise<{ doc: PDFDocumentProxy; pages: PageInfo[]; close: () => Promise<void> }> {
   ensureWorker();
-  const task = getDocument({ data: bytes.slice() });
+  // fontNames keeps each font's real name ("Calibri-Bold"), used when converting to Word.
+  const task = getDocument({ data: bytes.slice(), fontExtraProperties: fontNames });
   const close = () => task.destroy();
   let doc: PDFDocumentProxy;
   try {
@@ -31,7 +33,7 @@ export async function openPdf(
   } catch (error) {
     close();
     if (error instanceof Error && error.name === 'PasswordException') {
-      throw new ConversionError('Este PDF está protegido por senha e não pode ser editado. Remova a senha e tente de novo.');
+      throw new ConversionError('Este PDF está protegido por senha e não pode ser aberto. Remova a senha e tente de novo.');
     }
     throw new ConversionError('Não foi possível abrir o PDF. O arquivo pode estar corrompido.');
   }

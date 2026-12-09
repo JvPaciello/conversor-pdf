@@ -15,11 +15,9 @@ export function ToolIndex({ tools, headingLevel = 'h3' }: { tools: Tool[]; headi
             className="group grid gap-x-8 gap-y-2 py-6 sm:grid-cols-[11rem_minmax(0,1fr)_auto] sm:items-center"
           >
             <span aria-hidden className="flex flex-wrap items-center gap-1.5">
-              {shownFormats(tool.formats)
-                .slice(0, 4)
-                .map((f) => (
-                  <FormatBadge key={f.ext} ext={f.ext} family={f.family} />
-                ))}
+              {(tool.output ? [tool.output] : shownFormats(tool.formats).slice(0, 4)).map((f) => (
+                <FormatBadge key={f.ext} ext={f.ext} family={f.family} />
+              ))}
             </span>
             <span>
               <Heading className="heading text-xl group-hover:text-stamp sm:text-2xl">{tool.name}</Heading>

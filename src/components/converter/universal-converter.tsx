@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { ACCEPTED_FORMATS, getTool, MAX_MERGE_FILES, toolForFile, type Tool } from '@/lib/tools';
+import { ACCEPTED_FORMATS, getTool, MAX_MERGE_FILES, PDF_EXPORTS, toolForFile, type Tool } from '@/lib/tools';
 import { Dropzone } from './dropzone';
 import { ToolConverter } from './tool-converter';
 
@@ -31,6 +31,24 @@ export function UniversalConverter() {
           Outro tipo de arquivo
         </button>
       </div>
+      {(pick.tool.id === 'editar' || pick.tool.output) && pick.files.length === 1 && (
+        // One PDF opens the editor; it can also be converted to another format right here.
+        <div className="mb-5 flex flex-wrap items-center gap-2 text-sm">
+          <span className="text-ink-2">{pick.tool.output ? 'Ou:' : 'Ou converter para:'}</span>
+          {[...(pick.tool.output ? [getTool('editar')] : []), ...PDF_EXPORTS]
+            .filter((t) => t.id !== pick.tool.id)
+            .map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setPick({ tool: t, files: pick.files, key: Date.now() })}
+                className="rounded-full border border-rule px-3 py-1 font-medium text-ink-2 hover:border-ink-3 hover:text-ink"
+              >
+                {t.id === 'editar' ? 'Editar PDF' : t.name.replace('PDF para ', '')}
+              </button>
+            ))}
+        </div>
+      )}
       <ToolConverter key={pick.key} id={pick.tool.id} initialFiles={pick.files} />
     </div>
   );

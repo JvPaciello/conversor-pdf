@@ -83,7 +83,19 @@ export default function Home() {
           O que dá para converter
         </h2>
         <div className="mt-6">
-          <ToolIndex tools={TOOLS} />
+          <ToolIndex tools={TOOLS.filter((t) => !t.output)} />
+        </div>
+      </section>
+
+      <section aria-labelledby="do-pdf" className="mx-auto mt-24 max-w-6xl px-4 sm:px-6">
+        <h2 id="do-pdf" className="heading text-3xl">
+          Converter PDF para outros formatos
+        </h2>
+        <p className="mt-3 max-w-2xl text-lg text-ink-2">
+          O caminho inverso também funciona: transforme um PDF em documento Word, planilha, apresentação, imagens ou texto.
+        </p>
+        <div className="mt-6">
+          <ToolIndex tools={TOOLS.filter((t) => t.output)} />
         </div>
       </section>
 

@@ -17,8 +17,9 @@ export function NavLinks({
   const pathname = usePathname();
   return (
     <ul className={className}>
-      {TOOLS.map((tool) => {
-        const current = pathname === tool.path;
+      {TOOLS.filter((tool) => !short || tool.nav !== false).map((tool) => {
+        // The desktop “Converter PDF” entry stands for every PDF-to-X page.
+        const current = pathname === tool.path || (short && !!tool.output && TOOLS.some((t) => t.output && t.path === pathname));
         return (
           <li key={tool.id}>
             <Link

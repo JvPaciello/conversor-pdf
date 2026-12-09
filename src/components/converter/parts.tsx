@@ -80,11 +80,14 @@ export function ResultPanel({
   result,
   onRestart,
   restartLabel = 'Converter outro arquivo',
+  format = 'PDF',
   children,
 }: {
   result: Converted;
   onRestart: () => void;
   restartLabel?: string;
+  /** What was produced, for the stamp and the button (“PDF”, “DOCX”, “ZIP”…). */
+  format?: string;
   children?: ReactNode;
 }) {
   const pages = result.pages === 1 ? '1 página' : `${result.pages} páginas`;
@@ -107,7 +110,7 @@ export function ResultPanel({
       aria-live="polite"
       className="flex scroll-mt-24 flex-col items-center py-4 text-center outline-none"
     >
-      <Stamp />
+      <Stamp label={`${format} PRONTO`} />
       <p className="mt-6 max-w-full truncate text-lg font-semibold">{result.fileName}</p>
       <p className="text-sm text-ink-2">
         {pages}, {formatBytes(result.blob.size)}
@@ -118,7 +121,7 @@ export function ResultPanel({
       <div className="mt-6 flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
         <button type="button" className="btn btn-primary" onClick={() => downloadBlob(result.blob, result.fileName)}>
           <Download aria-hidden size={18} />
-          Baixar PDF
+          Baixar {format === 'PDF' ? 'PDF' : `.${format.toLowerCase()}`}
         </button>
         <button type="button" className="btn btn-secondary" onClick={onRestart}>
           {restartLabel}
@@ -130,10 +133,10 @@ export function ResultPanel({
 }
 
 /** A rubber stamp, inked unevenly, that lands when the PDF is ready. */
-export function Stamp() {
+export function Stamp({ label = 'PDF PRONTO' }: { label?: string }) {
   const filterId = `ink${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   return (
-    <svg viewBox="0 0 260 120" className="stamp w-56 text-stamp" role="img" aria-label="PDF pronto">
+    <svg viewBox="0 0 260 120" className="stamp w-56 text-stamp" role="img" aria-label={label.toLowerCase().replace(/^\w/, (c) => c.toUpperCase())}>
       <defs>
         <filter id={filterId}>
           <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="4" result="noise" />
@@ -156,11 +159,11 @@ export function Stamp() {
           fill="currentColor"
           fontSize="46"
           fontWeight="800"
-          textLength="196"
+          textLength={label.length > 10 ? 210 : 196}
           lengthAdjust="spacingAndGlyphs"
           style={{ fontStretch: '75%' }}
         >
-          PDF PRONTO
+          {label}
         </text>
       </g>
     </svg>
